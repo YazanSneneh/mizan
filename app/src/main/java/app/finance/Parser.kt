@@ -2,7 +2,7 @@ package app.finance
 
 /** Best-effort parser for bank notifications (English + Arabic). Unknown formats return null. */
 object Parser {
-    data class Parsed(val amount: Double, val type: String, val merchant: String?)
+    data class Parsed(val amount: Double, val type: String, val merchant: String?, val method: String)
 
     private val amountPatterns = listOf(
         Regex("""(?i)(?:JOD|JD|د\.أ|دينار)\s*([0-9][0-9,]*(?:\.[0-9]+)?)"""),
@@ -17,7 +17,7 @@ object Parser {
         Regex("""(?:لدى|عند|في)\s+([^.،\n]{2,40}?)(?=\s+(?:بتاريخ|يوم|بمبلغ)|[.،]|$)"""),
     )
 
-    private fun normalize(s: String): String {
+    fun normalize(s: String): String {
         val sb = StringBuilder()
         for (ch in s) {
             sb.append(
@@ -49,6 +49,7 @@ object Parser {
         }
         val merchant = merchantPatterns.firstNotNullOfOrNull { it.find(t) }
             ?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
-        return Parsed(amount, type, merchant)
+        val method = if (Regex("(?i)cliq|كليك").containsMatchIn(t)) "cliq" else "card"
+        return Parsed(amount, type, merchant, method)
     }
 }

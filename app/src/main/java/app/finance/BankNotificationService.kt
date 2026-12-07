@@ -33,9 +33,12 @@ class BankNotificationService : NotificationListenerService() {
                     runCatching { Api.rulesBlocking() }.getOrDefault(emptyList())
                         .firstOrNull { m.contains(it.first) }?.second
                 Api.addTxBlocking(
-                    amount = parsed.amount, type = parsed.type, categoryId = catId,
-                    merchant = parsed.merchant, note = "$title $body".trim().take(300),
-                    source = "notification", needsReview = catId == null, hash = hash,
+                    NewTx(
+                        amount = parsed.amount, type = parsed.type, categoryId = catId,
+                        merchant = parsed.merchant, note = "$title $body".trim().take(300),
+                        source = "notification", needsReview = catId == null, hash = hash,
+                        method = parsed.method,
+                    )
                 )
             } catch (_: Exception) {
                 // never crash the listener; the raw text is still in the phone's notification history

@@ -11,28 +11,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.time.Instant
-import java.time.YearMonth
 import java.time.ZoneId
 
 val ZONE: ZoneId = ZoneId.of("Asia/Amman")
 
 class ApiException(val code: Int, message: String) : Exception(message)
 
-data class Category(val id: Long, val name: String, val kind: String, val budget: Double?)
-
-data class Tx(
-    val id: Long,
-    val amount: Double,
-    val type: String,
-    val categoryId: Long?,
-    val categoryName: String?,
-    val merchant: String?,
-    val note: String?,
-    val occurredAt: String,
-    val needsReview: Boolean,
-)
-
-private fun JSONObject.str(k: String): String? = if (isNull(k)) null else getString(k)
+private fun JSONObject.s(k: String): String? = if (isNull(k)) null else getString(k)
+private fun JSONObject.d(k: String): Double? = if (isNull(k)) null else getDouble(k)
+private fun JSONObject.l(k: String): Long? = if (isNull(k)) null else getLong(k)
+private fun JSONObject.i(k: String): Int? = if (isNull(k)) null else getInt(k)
+private fun JSONArray.objs(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
 
 object Api {
     private lateinit var app: Context
@@ -93,70 +82,145 @@ object Api {
             "POST", "$base/auth/v1/token?grant_type=password",
             JSONObject().put("email", email).put("password", password).toString(), null,
         )
-        if (c !in 200..299) throw ApiException(c, "بيانات الدخول غلط")
+        if (c !in 200..299) throw ApiException(c, t("بيانات الدخول غلط", "Wrong email or password"))
         save(JSONObject(b))
     }
 
-    // ---------- data ----------
+    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
+    private fun list(path: String): List<JSONObject> = JSONArray(rest("GET", path)).objs()
 
-    fun categoriesBlocking(): List<Category> {
-        val arr = JSONArray(rest("GET", "/rest/v1/categories?select=*&order=id"))
-        return (0 until arr.length()).map {
-            val o = arr.getJSONObject(it)
-            Category(
-                o.getLong("id"), o.getString("name"), o.getString("kind"),
-                if (o.isNull("monthly_budget")) null else o.getDouble("monthly_budget"),
+    // ---------- generic writes ----------
+
+    suspend fun insert(table: String, body: JSONObject) = io {
+        rest("POST", "/rest/v1/$table", body.toString(), mapOf("Prefer" to "return=minimal"))
+    }
+
+    suspend fun update(table: String, id: Long, body: JSONObject) = io {
+        rest("PATCH", "/rest/v1/$table?id=eq.$id", body.toString(), mapOf("Prefer" to "return=minimal"))
+    }
+
+    suspend fun remove(table: String, id: Long) = io { rest("DELETE", "/rest/v1/$table?id=eq.$id") }
+
+    // ---------- reads ----------
+
+    fun categoriesBlocking(): List<Category> = list("/rest/v1/categories?select=*&order=id").map {
+        Category(it.getLong("id"), it.getString("name"), it.s("name_en"), it.getString("kind"), it.s("tag"), it.d("monthly_budget"))
+    }
+
+    suspend fun categories() = io { categoriesBlocking() }
+
+    private fun toTx(o: JSONObject) = Tx(
+        id = o.getLong("id"), amount = o.getDouble("amount"), type = o.getString("type"),
+        categoryId = o.l("category_id"), sourceId = o.l("income_source_id"),
+        merchant = o.s("merchant"), note = o.s("note"), occurredAt = o.getString("occurred_at"),
+        method = o.getString("payment_method"), scope = o.getString("scope"),
+        needsReview = o.getBoolean("needs_review"),
+    )
+
+    suspend fun txs(from: Instant, to: Instant): List<Tx> = io {
+        list("/rest/v1/transactions?select=*&occurred_at=gte.$from&occurred_at=lt.$to&order=occurred_at.desc&limit=3000").map(::toTx)
+    }
+
+    suspend fun sources() = io {
+        list("/rest/v1/income_sources?select=*&order=id").map {
+            Source(it.getLong("id"), it.getString("name"), it.getString("kind"), it.getDouble("expected"), it.i("pay_day"))
+        }
+    }
+
+    suspend fun commitments() = io {
+        list("/rest/v1/commitments?select=*&order=due_day").map {
+            Commitment(it.getLong("id"), it.getString("name"), it.getDouble("amount"), it.getInt("due_day"), it.s("payment_method"))
+        }
+    }
+
+    suspend fun debts() = io {
+        list("/rest/v1/debts?select=*&order=id").map {
+            Debt(
+                it.getLong("id"), it.getString("name"), it.getString("direction"), it.getDouble("original"),
+                it.getDouble("remaining"), it.d("interest_rate"), it.d("monthly_payment"), it.i("due_day"),
             )
         }
     }
 
-    suspend fun categories() = withContext(Dispatchers.IO) { categoriesBlocking() }
+    suspend fun goals() = io {
+        list("/rest/v1/goals?select=*&order=id").map {
+            Goal(it.getLong("id"), it.getString("name"), it.getString("kind"), it.getDouble("target"), it.getDouble("saved"), it.s("target_date"))
+        }
+    }
 
-    suspend fun ensureDefaults() = withContext(Dispatchers.IO) {
-        if (categoriesBlocking().isNotEmpty()) return@withContext
-        val exp = listOf("أغراض الطفل", "بقالة", "البيت", "فواتير", "ديون وأقساط", "مواصلات", "أكل برا", "صحة", "أخرى")
-        val inc = listOf("راتب", "فريلانس")
-        val arr = JSONArray()
-        exp.forEach { arr.put(JSONObject().put("name", it).put("kind", "expense")) }
-        inc.forEach { arr.put(JSONObject().put("name", it).put("kind", "income")) }
+    suspend fun invests() = io {
+        list("/rest/v1/investments?select=*&order=id").map {
+            Invest(it.getLong("id"), it.getString("name"), it.getDouble("contributed"), it.getDouble("current_value"))
+        }
+    }
+
+    suspend fun rules() = io {
+        list("/rest/v1/allocation_rules?select=*&order=id").map {
+            Rule(it.getLong("id"), it.getString("applies_to"), it.getString("bucket"), it.getString("kind"), it.getDouble("value"))
+        }
+    }
+
+    suspend fun balance(): Double = io {
+        rest("POST", "/rest/v1/rpc/account_balance", "{}").trim().toDoubleOrNull() ?: 0.0
+    }
+
+    suspend fun opening(): Double = io {
+        list("/rest/v1/settings?select=opening_balance").firstOrNull()?.getDouble("opening_balance") ?: 0.0
+    }
+
+    suspend fun setOpening(v: Double) = io {
         rest(
-            "POST", "/rest/v1/categories?on_conflict=user_id,name", arr.toString(),
-            mapOf("Prefer" to "resolution=ignore-duplicates,return=minimal"),
+            "POST", "/rest/v1/settings?on_conflict=user_id",
+            JSONObject().put("opening_balance", v).toString(),
+            mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"),
         )
     }
 
-    suspend fun transactions(m: YearMonth): List<Tx> = withContext(Dispatchers.IO) {
-        val from: Instant = m.atDay(1).atStartOfDay(ZONE).toInstant()
-        val to: Instant = m.plusMonths(1).atDay(1).atStartOfDay(ZONE).toInstant()
-        val q = "/rest/v1/transactions?select=*,categories(name)&occurred_at=gte.$from&occurred_at=lt.$to" +
-            "&order=occurred_at.desc&limit=1000"
-        val arr = JSONArray(rest("GET", q))
-        (0 until arr.length()).map {
-            val o = arr.getJSONObject(it)
-            Tx(
-                id = o.getLong("id"),
-                amount = o.getDouble("amount"),
-                type = o.getString("type"),
-                categoryId = if (o.isNull("category_id")) null else o.getLong("category_id"),
-                categoryName = o.optJSONObject("categories")?.str("name"),
-                merchant = o.str("merchant"),
-                note = o.str("note"),
-                occurredAt = o.getString("occurred_at"),
-                needsReview = o.getBoolean("needs_review"),
+    // ---------- first-run defaults ----------
+
+    suspend fun ensureDefaults() = io {
+        if (categoriesBlocking().isEmpty()) {
+            val arr = JSONArray()
+            fun cat(ar: String, en: String, kind: String, tag: String? = null) {
+                val o = JSONObject().put("name", ar).put("name_en", en).put("kind", kind)
+                if (tag != null) o.put("tag", tag)
+                arr.put(o)
+            }
+            cat("أغراض الطفل", "Baby", "expense"); cat("بقالة", "Groceries", "expense")
+            cat("البيت", "Home", "expense"); cat("فواتير", "Bills", "expense")
+            cat("ديون وأقساط", "Debt payments", "expense"); cat("مواصلات", "Transport", "expense")
+            cat("أكل برا", "Eating out", "expense"); cat("صحة", "Health", "expense")
+            cat("وقود", "Fuel", "expense", "car"); cat("صيانة السيارة", "Car maintenance", "expense", "car")
+            cat("تأمين وترخيص", "Car insurance", "expense", "car"); cat("أخرى", "Other", "expense")
+            cat("راتب", "Salary", "income"); cat("فريلانس", "Freelance", "income"); cat("دخل إضافي", "Other income", "income")
+            rest(
+                "POST", "/rest/v1/categories?on_conflict=user_id,name", arr.toString(),
+                mapOf("Prefer" to "resolution=ignore-duplicates,return=minimal"),
             )
+        }
+        if (list("/rest/v1/allocation_rules?select=id&limit=1").isEmpty()) {
+            val arr = JSONArray()
+            fun rule(applies: String, bucket: String, kind: String, v: Double) {
+                arr.put(JSONObject().put("applies_to", applies).put("bucket", bucket).put("kind", kind).put("value", v))
+            }
+            rule("regular", "household", "fixed", 0.0); rule("regular", "child", "fixed", 0.0)
+            rule("regular", "debt", "fixed", 0.0); rule("regular", "savings", "percent", 10.0)
+            rule("regular", "emergency", "percent", 5.0); rule("regular", "investment", "percent", 5.0)
+            rule("occasional", "debt", "percent", 50.0); rule("occasional", "savings", "percent", 30.0)
+            rest("POST", "/rest/v1/allocation_rules", arr.toString(), mapOf("Prefer" to "return=minimal"))
         }
     }
 
-    private fun txBody(
-        amount: Double, type: String, categoryId: Long?, merchant: String?, note: String?,
-        source: String, needsReview: Boolean, hash: String?,
-    ): String {
-        val o = JSONObject().put("amount", amount).put("type", type).put("source", source)
-            .put("needs_review", needsReview)
-        if (categoryId != null) o.put("category_id", categoryId)
-        if (!merchant.isNullOrBlank()) o.put("merchant", merchant)
-        if (!note.isNullOrBlank()) o.put("note", note)
-        if (hash != null) o.put("dedupe_hash", hash)
+    // ---------- transactions ----------
+
+    private fun txBody(n: NewTx): String {
+        val o = JSONObject().put("amount", n.amount).put("type", n.type).put("source", n.source)
+            .put("needs_review", n.needsReview).put("payment_method", n.method).put("scope", n.scope)
+        if (n.categoryId != null) o.put("category_id", n.categoryId)
+        if (n.sourceId != null) o.put("income_source_id", n.sourceId)
+        if (!n.merchant.isNullOrBlank()) o.put("merchant", n.merchant)
+        if (!n.note.isNullOrBlank()) o.put("note", n.note)
+        if (n.hash != null) o.put("dedupe_hash", n.hash)
         return o.toString()
     }
 
@@ -168,11 +232,8 @@ object Api {
     }
 
     /** Saves a transaction; if the network is down it is queued and retried later. */
-    fun addTxBlocking(
-        amount: Double, type: String, categoryId: Long?, merchant: String?, note: String?,
-        source: String, needsReview: Boolean, hash: String?,
-    ) {
-        val body = txBody(amount, type, categoryId, merchant, note, source, needsReview, hash)
+    fun addTxBlocking(n: NewTx) {
+        val body = txBody(n)
         try {
             flushPending()
             postTx(body)
@@ -183,11 +244,7 @@ object Api {
         }
     }
 
-    suspend fun addTx(
-        amount: Double, type: String, categoryId: Long?, merchant: String? = null, note: String? = null,
-    ) = withContext(Dispatchers.IO) {
-        addTxBlocking(amount, type, categoryId, merchant, note, "manual", false, null)
-    }
+    suspend fun addTx(n: NewTx) = io { addTxBlocking(n) }
 
     @Synchronized
     fun flushPending() {
@@ -201,17 +258,12 @@ object Api {
         queue.edit().putString("items", left.toString()).apply()
     }
 
-    suspend fun flush() = withContext(Dispatchers.IO) { flushPending() }
+    suspend fun flush() = io { flushPending() }
 
-    fun rulesBlocking(): List<Pair<String, Long>> {
-        val arr = JSONArray(rest("GET", "/rest/v1/merchant_rules?select=pattern,category_id"))
-        return (0 until arr.length()).map {
-            val o = arr.getJSONObject(it)
-            o.getString("pattern") to o.getLong("category_id")
-        }
-    }
+    fun rulesBlocking(): List<Pair<String, Long>> =
+        list("/rest/v1/merchant_rules?select=pattern,category_id").map { it.getString("pattern") to it.getLong("category_id") }
 
-    suspend fun setCategory(tx: Tx, categoryId: Long, remember: Boolean) = withContext(Dispatchers.IO) {
+    suspend fun setCategory(tx: Tx, categoryId: Long, remember: Boolean) = io {
         rest(
             "PATCH", "/rest/v1/transactions?id=eq.${tx.id}",
             JSONObject().put("category_id", categoryId).put("needs_review", false).toString(),
@@ -225,14 +277,5 @@ object Api {
                 mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"),
             )
         }
-    }
-
-    suspend fun deleteTx(id: Long) = withContext(Dispatchers.IO) {
-        rest("DELETE", "/rest/v1/transactions?id=eq.$id")
-    }
-
-    suspend fun setBudget(categoryId: Long, budget: Double?) = withContext(Dispatchers.IO) {
-        val o = JSONObject().put("monthly_budget", budget ?: JSONObject.NULL)
-        rest("PATCH", "/rest/v1/categories?id=eq.$categoryId", o.toString(), mapOf("Prefer" to "return=minimal"))
     }
 }
