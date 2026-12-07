@@ -44,3 +44,7 @@ create policy "own rows" on transactions for all
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own rows" on merchant_rules for all
   using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Let the signed-in app user reach the tables through the API
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
