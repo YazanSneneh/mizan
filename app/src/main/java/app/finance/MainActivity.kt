@@ -113,9 +113,9 @@ fun Main(onLogout: () -> Unit) {
     fun refresh() {
         scope.launch {
             try { Store.reload() } catch (e: ApiException) {
-                if (e.code == 401) onLogout() else Store.error = t("خطأ في الخادم", "Server error") + " ${e.code}"
+                if (e.code == 401) onLogout() else Store.error = e.message ?: "Server error ${e.code}"
             } catch (e: Exception) {
-                Store.error = t("ما في اتصال", "No connection")
+                Store.error = (e.message ?: e.javaClass.simpleName)
             }
         }
     }

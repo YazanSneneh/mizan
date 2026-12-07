@@ -261,14 +261,14 @@ fun FormHost(spec: FormSpec?, close: () -> Unit, after: () -> Unit) {
             onDelete = spec.onDelete?.let { del ->
                 {
                     co.launch {
-                        try { del(); close(); after() } catch (e: Exception) { Store.error = t("ما انحذف", "Could not delete") }
+                        try { del(); close(); after() } catch (e: Exception) { Store.error = t("ما انحذف: ", "Could not delete: ") + (e.message ?: "") }
                     }
                     Unit
                 }
             },
             onSave = { m ->
                 co.launch {
-                    try { spec.onSave(m); close(); after() } catch (e: Exception) { Store.error = t("ما انحفظ", "Could not save") }
+                    try { spec.onSave(m); close(); after() } catch (e: Exception) { Store.error = t("ما انحفظ: ", "Could not save: ") + (e.message ?: "") }
                 }
             },
         )

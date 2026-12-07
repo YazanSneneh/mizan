@@ -54,7 +54,7 @@ fun ActivityScreen(onBack: () -> Unit, onChanged: () -> Unit) {
             val (pa, pb) = range(month.minusMonths(1))
             prevSpent = Api.txs(pa, pb).filter { it.type == "expense" }.sumOf { it.amount }
             err = null
-        } catch (e: Exception) { err = t("ما في اتصال", "No connection") }
+        } catch (e: Exception) { err = e.message ?: "No connection" }
     }
 
     val shown = if (onlyReview) txs.filter { it.needsReview } else txs

@@ -73,7 +73,7 @@ object Api {
         if (res.first == 401 && refresh()) {
             res = call(method, base + path, body, auth.getString("access", null), extra)
         }
-        if (res.first !in 200..299) throw ApiException(res.first, res.second)
+        if (res.first !in 200..299) throw ApiException(res.first, "HTTP ${res.first} $method $path -> ${res.second.take(300)}")
         return res.second
     }
 

@@ -157,7 +157,7 @@ fun AddScreen(onClose: () -> Unit, onSaved: () -> Unit) {
                                 )
                             )
                             onSaved()
-                        } catch (e: Exception) { err = t("ما انحفظ", "Could not save") }
+                        } catch (e: Exception) { err = t("ما انحفظ: ", "Could not save: ") + (e.message ?: "") }
                         busy = false
                     }
                 },
