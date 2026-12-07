@@ -89,7 +89,7 @@ fun Login(onDone: () -> Unit) {
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-        Text("مصاريفي", style = MaterialTheme.typography.headlineLarge)
+        Text("Mizan", style = MaterialTheme.typography.headlineLarge)
         OutlinedTextField(email, { email = it }, label = { Text("الإيميل") }, singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
         OutlinedTextField(pass, { pass = it }, label = { Text("كلمة السر") }, singleLine = true,
