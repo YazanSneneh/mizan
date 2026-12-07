@@ -58,8 +58,16 @@ fun PlanScreen(onChanged: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(t("توزيع الدخل", "Income plan"), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(t("حدد وين بيروح كل دينار بيوصلك: التزامات ثابتة، ادخار، ديون.", "Decide where every dinar you receive goes: fixed obligations, savings, debts."), color = C.mute, fontSize = 13.sp)
         Seg(listOf(t("الدخل الثابت", "Regular"), t("دخل إضافي / فريلانس", "Occasional / freelance")), if (kind == "regular") 0 else 1) {
             kind = if (it == 0) "regular" else "occasional"
+        }
+        if (base == 0.0) {
+            Panel(color = C.mint) {
+                Text(t("ما في دخل مسجل لهالنوع بعد.", "No income recorded for this type yet."), fontWeight = FontWeight.SemiBold)
+                Text(t("ضيف مصدر دخل (راتب أو فريلانس) ليتم التوزيع.", "Add an income source (salary or freelance) so the plan can split it."), fontSize = 13.sp, color = C.mute)
+                TextButton(onClick = { form = sourceSpec(null) }) { Text(t("+ إضافة مصدر دخل", "+ Add income source"), color = C.green) }
+            }
         }
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {

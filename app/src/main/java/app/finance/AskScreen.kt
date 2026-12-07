@@ -151,6 +151,7 @@ fun AskScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(t("اسأل ميزان", "Ask Mizan"), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(t("اختار سؤال وبجاوبك من أرقامك أنت.", "Pick a question and get an answer from your own numbers."), color = C.mute, fontSize = 13.sp)
         questions.chunked(2).forEachIndexed { r, pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEachIndexed { i, text -> Pill(text, q == r * 2 + i, { q = r * 2 + i }, Modifier.weight(1f)) }

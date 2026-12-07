@@ -21,9 +21,7 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 import kotlin.math.max
 
-private fun numStr(v: Double?): String = if (v == null) "" else if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
-
-private fun debtSpec(d: Debt?): FormSpec = FormSpec(
+fun debtSpec(d: Debt?): FormSpec = FormSpec(
     title = t("دين", "Debt"),
     fields = listOf(
         Field("name", t("الاسم", "Name"), initial = d?.name ?: ""),
@@ -79,6 +77,7 @@ fun DebtsScreen(onChanged: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(t("الديون", "Debts"), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(t("سجّل ديونك وميزان بيقول لك أي واحد تسدده أول.", "Record your debts and Mizan tells you which to pay first."), color = C.mute, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Panel(Modifier.weight(1f), pad = 14.dp) {
                 Text(t("عليّ", "I owe"), fontSize = 13.sp, color = C.mute)

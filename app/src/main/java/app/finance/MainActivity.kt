@@ -130,7 +130,7 @@ fun Main(onLogout: () -> Unit) {
                 Overlay.Activity -> ActivityScreen(onBack = { overlay = Overlay.None }, onChanged = { refresh() })
                 Overlay.Settings -> SettingsScreen(onBack = { overlay = Overlay.None }, onChanged = { refresh() }, onLogout = onLogout)
                 Overlay.None -> when (tab) {
-                    Tab.Home -> HomeScreen(onActivity = { overlay = Overlay.Activity }, onSettings = { overlay = Overlay.Settings })
+                    Tab.Home -> HomeScreen(onActivity = { overlay = Overlay.Activity }, onSettings = { overlay = Overlay.Settings }, onChanged = { refresh() })
                     Tab.Plan -> PlanScreen(onChanged = { refresh() })
                     Tab.Debts -> DebtsScreen(onChanged = { refresh() })
                     Tab.Ask -> AskScreen()

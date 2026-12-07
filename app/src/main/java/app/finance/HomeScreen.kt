@@ -1,5 +1,19 @@
 package app.finance
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +75,58 @@ fun TxRow(tx: Tx, onClick: () -> Unit) {
 }
 
 @Composable
-fun HomeScreen(onActivity: () -> Unit, onSettings: () -> Unit) {
+class Step(
+    val title: String, val desc: String, val done: Boolean, val optional: Boolean,
+    val action: () -> Unit, val skip: (() -> Unit)? = null,
+)
+
+@Composable
+fun HomeScreen(onActivity: () -> Unit, onSettings: () -> Unit, onChanged: () -> Unit) {
+    val ctx = LocalContext.current
+    val ui = remember { ctx.getSharedPreferences("ui", Context.MODE_PRIVATE) }
+    var form by remember { mutableStateOf<FormSpec?>(null) }
+    var skipDebts by remember { mutableStateOf(ui.getBoolean("skip_debts", false)) }
+    var skipNotif by remember { mutableStateOf(ui.getBoolean("skip_notif", false)) }
+    var resumes by remember { mutableIntStateOf(0) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) resumes++ }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    val notifOn = remember(resumes) { NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName) }
+
+    val steps = listOf(
+        Step(
+            t("رصيدك الآن", "Your balance today"),
+            t("كم عندك بالبنك والكاش اليوم؟ منه بنحسب فلوسك الفعلية.", "How much do you hold in the bank and cash today? Your real balance is calculated from it."),
+            Store.opening != 0.0 || Store.window.isNotEmpty(), false, { form = openingSpec() },
+        ),
+        Step(
+            t("مصادر دخلك", "Your income"),
+            t("ضيف راتبك ودخل الفريلانس والمبلغ المتوقع شهرياً.", "Add your salary and freelance income with the amount you expect each month."),
+            Store.sources.isNotEmpty(), false, { form = sourceSpec(null) },
+        ),
+        Step(
+            t("دفعاتك الثابتة", "Your fixed payments"),
+            t("الإيجار، الفواتير، قسط السيارة… وبأي يوم بالشهر بتنخصم.", "Rent, bills, car installment… and the day of the month each is due."),
+            Store.commitments.isNotEmpty(), false, { form = commitmentSpec(null) },
+        ),
+        Step(
+            t("ديونك (اختياري)", "Your debts (optional)"),
+            t("سجل ما عليك وما لك لنقول لك أي دين تسدد أول.", "Record what you owe and are owed so Mizan can tell you which to pay first."),
+            Store.debts.isNotEmpty() || skipDebts, true, { form = debtSpec(null) },
+            { ui.edit().putBoolean("skip_debts", true).apply(); skipDebts = true },
+        ),
+        Step(
+            t("قراءة إشعارات البنك (اختياري)", "Read bank notifications (optional)"),
+            t("فعّل ميزان لتتسجل عملياتك تلقائياً من إشعارات البنك.", "Turn Mizan on so your transactions are recorded from bank notifications."),
+            notifOn || skipNotif, true, { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+            { ui.edit().putBoolean("skip_notif", true).apply(); skipNotif = true },
+        ),
+    )
+    val requiredDone = steps.filter { !it.optional }.all { it.done }
+    val firstUndone = steps.firstOrNull { !it.done }
     val s = remember(Store.version) { summarize() }
     val ym = YearMonth.now(ZONE)
     val monthName = ym.month.getDisplayName(JTextStyle.FULL, if (Lang.isAr) Locale("ar") else Locale.ENGLISH) + " " + ym.year
@@ -77,6 +142,36 @@ fun HomeScreen(onActivity: () -> Unit, onSettings: () -> Unit) {
 
         Store.error?.let { Text(it, color = C.coral, fontSize = 13.sp) }
 
+        if (firstUndone != null) {
+            Panel(color = C.mint) {
+                Text(t("جهّز ميزان", "Set up Mizan"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = C.green)
+                Text(
+                    t("${steps.count { it.done }} من ${steps.size} خطوات. هيك بتصير الأرقام دقيقة.", "${steps.count { it.done }} of ${steps.size} steps. This makes the numbers accurate."),
+                    fontSize = 13.sp, color = C.mute, modifier = Modifier.padding(bottom = 4.dp),
+                )
+                steps.forEachIndexed { i, st ->
+                    val current = st === firstUndone
+                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Top) {
+                        Box(
+                            Modifier.size(26.dp).clip(CircleShape).background(if (st.done) C.green else if (current) Color.White else Color.Transparent),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(if (st.done) "✓" else "${i + 1}", color = if (st.done) Color.White else C.green, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(st.title, fontWeight = if (current) FontWeight.Bold else FontWeight.Medium, color = if (st.done) C.mute else C.ink)
+                            if (current) {
+                                Text(st.desc, fontSize = 13.sp, color = C.mute, modifier = Modifier.padding(top = 2.dp))
+                                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    BigButton(t("ابدأ", "Start"), onClick = st.action, modifier = Modifier.weight(1f))
+                                    st.skip?.let { sk -> TextButton(onClick = sk) { Text(t("تخطي", "Skip"), color = C.mute) } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // hero: what can I safely spend today
         Panel(color = C.green, pad = 20.dp) {
             Text(t("تقدر تصرف اليوم بأمان", "You can safely spend today"), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
@@ -86,7 +181,8 @@ fun HomeScreen(onActivity: () -> Unit, onSettings: () -> Unit) {
                 Text(cur(), color = Color.White, fontSize = 16.sp, modifier = Modifier.padding(bottom = 8.dp))
             }
             Text(
-                t("${money(s.free)} حرة لمدة ${s.daysLeft} يوم", "${money(s.free)} free for ${s.daysLeft} days"),
+                if (requiredDone) t("${money(s.free)} حرة لمدة ${s.daysLeft} يوم", "${money(s.free)} free for ${s.daysLeft} days")
+                else t("كمّل الخطوات فوق لتصير الأرقام دقيقة.", "Finish the steps above so this number becomes accurate."),
                 color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp,
             )
             Text(
@@ -172,6 +268,7 @@ fun HomeScreen(onActivity: () -> Unit, onSettings: () -> Unit) {
             Store.window.take(4).forEach { TxRow(it, onActivity) }
         }
     }
+    FormHost(form, { form = null }, onChanged)
 }
 
 @Composable
