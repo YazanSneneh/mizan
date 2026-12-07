@@ -74,7 +74,6 @@ fun TxRow(tx: Tx, onClick: () -> Unit) {
     }
 }
 
-@Composable
 class Step(
     val title: String, val desc: String, val done: Boolean, val optional: Boolean,
     val action: () -> Unit, val skip: (() -> Unit)? = null,
