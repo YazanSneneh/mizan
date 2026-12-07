@@ -182,9 +182,8 @@ object Api {
         if (categoriesBlocking().isEmpty()) {
             val arr = JSONArray()
             fun cat(ar: String, en: String, kind: String, tag: String? = null) {
-                val o = JSONObject().put("name", ar).put("name_en", en).put("kind", kind)
-                if (tag != null) o.put("tag", tag)
-                arr.put(o)
+                // every object in a bulk insert must have the same keys, so tag is always present
+                arr.put(JSONObject().put("name", ar).put("name_en", en).put("kind", kind).put("tag", tag ?: JSONObject.NULL))
             }
             cat("أغراض الطفل", "Baby", "expense"); cat("بقالة", "Groceries", "expense")
             cat("البيت", "Home", "expense"); cat("فواتير", "Bills", "expense")

@@ -27,8 +27,9 @@ object Store {
     fun cat(id: Long?): Category? = if (id == null) null else cats.firstOrNull { it.id == id }
 
     suspend fun reload() {
+        var seedError: String? = null
         Api.flush()
-        Api.ensureDefaults()
+        try { Api.ensureDefaults() } catch (e: Exception) { seedError = e.message }
         val ym = YearMonth.now(ZONE)
         val from = ym.minusMonths(2).atDay(1).atStartOfDay(ZONE).toInstant()
         val to = ym.plusMonths(1).atDay(1).atStartOfDay(ZONE).toInstant()
@@ -48,7 +49,7 @@ object Store {
             balance = i.await(); opening = j.await()
         }
         loaded = true
-        error = null
+        error = seedError
         version++
     }
 }
