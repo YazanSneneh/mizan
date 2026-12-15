@@ -10,8 +10,8 @@ class Upcoming {
   final bool isDebt;
 }
 
-class Summary {
-  Summary({
+class MonthSummary {
+  MonthSummary({
     required this.income,
     required this.spent,
     required this.committedLeft,
@@ -52,7 +52,7 @@ double _ruleAmount(Rule r, double base) => r.kind == 'fixed' ? r.value : base * 
 /// "Safe to spend" maths. Same rules as the original Android app:
 /// free = income received + regular income still expected
 ///        - spent - fixed payments still due this month - money reserved for savings.
-Summary summarize({
+MonthSummary summarize({
   required List<Tx> window,
   required List<IncomeSource> sources,
   required List<Commitment> commitments,
@@ -94,7 +94,7 @@ Summary summarize({
     for (final x in debtsDue) Upcoming(x.dueDay ?? d, x.name, x.monthly ?? 0, true),
   ]..sort((a, b) => a.day.compareTo(b.day));
 
-  return Summary(
+  return MonthSummary(
     income: income,
     spent: spent,
     committedLeft: committedLeft,

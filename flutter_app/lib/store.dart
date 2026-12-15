@@ -8,7 +8,7 @@ import 'models.dart';
 class AppStore extends ChangeNotifier {
   SupabaseClient get _sb => Supabase.instance.client;
 
-  List<Category> categories = [];
+  List<Cat> categories = [];
   List<Tx> window = [];
   List<IncomeSource> sources = [];
   List<Commitment> commitments = [];
@@ -21,15 +21,15 @@ class AppStore extends ChangeNotifier {
   String? error;
   String lastMethod = 'cash';
 
-  List<Category> get expenseCats => categories.where((c) => c.kind == 'expense').toList();
-  Category? category(int? id) {
+  List<Cat> get expenseCats => categories.where((c) => c.kind == 'expense').toList();
+  Cat? category(int? id) {
     for (final c in categories) {
       if (c.id == id) return c;
     }
     return null;
   }
 
-  Summary get summary => summarize(
+  MonthSummary get summary => summarize(
         window: window,
         sources: sources,
         commitments: commitments,
@@ -55,7 +55,7 @@ class AppStore extends ChangeNotifier {
       final fRules = _sb.from('allocation_rules').select().order('id');
       final fSet = _sb.from('settings').select();
       final bal = await _sb.rpc('account_balance');
-      categories = (await fCats).map(Category.fromJson).toList();
+      categories = (await fCats).map(Cat.fromJson).toList();
       window = (await fTx).map(Tx.fromJson).toList();
       sources = (await fSrc).map(IncomeSource.fromJson).toList();
       commitments = (await fCom).map(Commitment.fromJson).toList();

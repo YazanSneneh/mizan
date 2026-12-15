@@ -6,8 +6,8 @@ double _d(dynamic v) {
 
 int? _i(dynamic v) => v == null ? null : (v is int ? v : int.tryParse(v.toString()));
 
-class Category {
-  Category({required this.id, required this.name, this.nameEn, required this.kind, this.tag, this.budget});
+class Cat {
+  Cat({required this.id, required this.name, this.nameEn, required this.kind, this.tag, this.budget});
   final int id;
   final String name;
   final String? nameEn;
@@ -17,7 +17,7 @@ class Category {
 
   String label(bool ar) => ar ? name : (nameEn ?? name);
 
-  factory Category.fromJson(Map<String, dynamic> j) => Category(
+  factory Cat.fromJson(Map<String, dynamic> j) => Cat(
         id: _i(j['id'])!,
         name: j['name'] as String,
         nameEn: j['name_en'] as String?,
