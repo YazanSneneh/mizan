@@ -13,7 +13,7 @@ import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 
-val ZONE: ZoneId = ZoneId.of("Asia/Amman")
+val ZONE: ZoneId = ZoneId.systemDefault()
 
 class ApiException(val code: Int, message: String) : Exception(message)
 
