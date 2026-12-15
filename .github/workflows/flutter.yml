@@ -2,6 +2,7 @@ name: Build Flutter APK
 on:
   push:
     branches: [flutter]
+    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 permissions:
   contents: write
