@@ -108,15 +108,15 @@ Mizan stays cloud-synced rather than local-only, because iOS and multi-device ne
 
 Each phase ends with a gate; the next phase starts only when the gate is met. Durations are rough estimates for one developer working with Claude, to be revised after Phase 0.
 
-| Phase | Scope | Gate | Estimate |
-| --- | --- | --- | --- |
-| 0. Foundation | Flutter project, CI (analyze, test, APK), Supabase login, Arabic RTL and English, theme from the design | Signed APK installs and logs in; CI green | 1 week |
-| 1. Parity | Home, Add, Plan, Debts, Ask, Settings, review sheet; Android notification bridge; parser tests from real notifications; migrations; CSV export | All current features work; parser tests pass on real samples | 2 to 3 weeks |
-| 2. Dogfood | The first user runs it daily and logs every bug | 14 days: about 95% capture, balance within 1% of bank, no data loss | 2 weeks |
-| 3. Wealth | Gold ledger, property ledger, bank holdings, net worth with liquid and illiquid split, debts included | Net worth matches a manual spreadsheet | 3 weeks |
-| 4. Play beta | Privacy policy, Data safety form, account deletion, 12 or more testers for 14 days, store listing | Production access granted | 3 to 4 weeks |
-| 5. iOS | iOS build, manual, voice and CSV import; decide on an Open Finance provider | App Review passed | 2 to 3 weeks |
-| 6. Intelligence | Zakat estimate with editable rules, invoice OCR, live gold price, reminders and daily summary | Each feature tested against hand calculations | Later |
+| Phase | Scope | Gate | Estimate | Status |
+| --- | --- | --- | --- | --- |
+| 0. Foundation | Flutter project, CI (analyze, test, APK), Supabase login, Arabic RTL and English, theme from the design | Signed APK installs and logs in; CI green | 1 week | Done (build flutter-2) |
+| 1. Parity | Home, Add, Plan, Debts, Ask, Settings, review sheet; Android notification bridge; parser tests from real notifications; migrations; CSV export | All current features work; parser tests pass on real samples | 2 to 3 weeks | In progress: Home, Quick Add, Activity, setup steps (build flutter-3). Next: Plan, Debts, notification bridge |
+| 2. Dogfood | The first user runs it daily and logs every bug | 14 days: about 95% capture, balance within 1% of bank, no data loss | 2 weeks | Not started |
+| 3. Wealth | Gold ledger, property ledger, bank holdings, net worth with liquid and illiquid split, debts included | Net worth matches a manual spreadsheet | 3 weeks | Not started |
+| 4. Play beta | Privacy policy, Data safety form, account deletion, 12 or more testers for 14 days, store listing | Production access granted | 3 to 4 weeks | Not started |
+| 5. iOS | iOS build, manual, voice and CSV import; decide on an Open Finance provider | App Review passed | 2 to 3 weeks | Not started |
+| 6. Intelligence | Zakat estimate with editable rules, invoice OCR, live gold price, reminders and daily summary | Each feature tested against hand calculations | Later | Not started |
 
 **Risks and how we handle them**
 
