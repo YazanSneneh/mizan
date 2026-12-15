@@ -15,7 +15,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late Future<double> _balance = _load();
+  late final Future<double> _balance = _load();
 
   Future<double> _load() async {
     final r = await Supabase.instance.client.rpc('account_balance');
