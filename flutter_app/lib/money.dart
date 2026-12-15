@@ -20,3 +20,15 @@ class Num extends StatelessWidget {
         child: Text(text, style: style),
       );
 }
+
+/// Parses an amount typed on an Arabic or English keyboard.
+/// Accepts Arabic-Indic digits and the Arabic decimal separator. Returns null if it is not a number.
+double? parseAmount(String input) {
+  const arabic = '٠١٢٣٤٥٦٧٨٩';
+  var s = input.trim();
+  for (var i = 0; i < arabic.length; i++) {
+    s = s.replaceAll(arabic[i], '$i');
+  }
+  s = s.replaceAll('٫', '.').replaceAll('٬', '').replaceAll(',', '.').replaceAll(' ', '');
+  return double.tryParse(s);
+}

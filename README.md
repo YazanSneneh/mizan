@@ -13,6 +13,8 @@ Mizan never moves money and never asks for bank credentials.
 ## Documentation
 
 - [Product definition and plan](docs/PRODUCT_PLAN.md): scope, objectives, platform and store constraints, phases.
+- [UX principles](docs/UX_PRINCIPLES.md): the rules every screen follows.
+- [Changelog](docs/CHANGELOG.md): what changed in each build.
 - [Architecture](docs/ARCHITECTURE.md): components, data flow, data model, security.
 - [Build, install and release](docs/BUILD_AND_RELEASE.md): branches, CI, install steps, backend setup.
 

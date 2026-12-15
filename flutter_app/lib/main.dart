@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'home.dart';
 import 'i18n.dart';
 import 'login.dart';
+import 'shell.dart';
 import 'theme.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -36,9 +36,8 @@ class MizanApp extends StatelessWidget {
         ],
         home: StreamBuilder<AuthState>(
           stream: Supabase.instance.client.auth.onAuthStateChange,
-          builder: (context, _) => Supabase.instance.client.auth.currentSession == null
-              ? const LoginScreen()
-              : const HomeScreen(),
+          builder: (context, _) =>
+              Supabase.instance.client.auth.currentSession == null ? const LoginScreen() : const Shell(),
         ),
       ),
     );

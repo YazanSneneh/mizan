@@ -60,3 +60,11 @@ safe today  = max(0, free) / days left in the month
 - Wealth module: gold ledger (purity-normalized grams, making charges, break-even), real estate ledger (intent, area, value, yield), net worth with a liquid and illiquid split.
 - Zakat estimate with editable rules and a visible explanation.
 - Statement import and, later, a licensed Open Finance provider for bank connections.
+
+
+## Flutter app structure (Phase 1)
+
+- `store.dart`: single data store (loads categories, last three months of transactions, income sources, fixed payments, debts, rules, balance; exposes add, delete, categorise, setup writes).
+- `calc.dart`: safe-to-spend summary, pure functions with unit tests.
+- `shell.dart`, `home_tab.dart`, `activity.dart`, `add.dart`, `setup.dart`: screens.
+- `widgets.dart`: `L10n` rebuilds a screen when the language changes.
